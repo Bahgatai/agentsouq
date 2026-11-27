@@ -1,0 +1,41 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentSouq Device Pilot (free test)</title><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script></head>
+<body><div class="top"><a class="brand" href="./">AgentSouq</a><nav><a href="./">Marketplace</a><a class="on" href="pilot.html">Device pilot</a></nav></div>
+<div class="beta">Pilot, free test. One company-owned device, no payments, no prices. Not open to the public yet.</div>
+<main>
+<h1>Device pilot</h1>
+<p class="lead">Request a short browser job on one isolated device we own. Each job runs in a fresh, empty browser profile with no logins, then the profile is deleted.</p>
+<div class="card"><h3>Permitted tasks</h3>
+<p class="mut"><b>screenshot</b>: screenshot of a public page. <b>page_text</b>: read the visible text of a public page.<br>
+Rejected automatically: http URLs, IP addresses, private hosts, login/checkout/payment URLs, social networks, payment and admin consoles. If a site shows a CAPTCHA or block page the job stops as "blocked" and is not retried or bypassed.</p></div>
+<div id="auth" class="card" style="margin-top:14px"></div>
+<div id="app" style="display:none">
+<h2>New job</h2><div class="card"><div class="row"><div><label>Task</label><select id="t"><option>screenshot</option><option>page_text</option></select></div>
+<div style="flex:3"><label>Public https URL</label><input id="u" placeholder="https://example.com/"></div><button id="go">Request</button></div><div id="msg" class="mut"></div></div>
+<h2>Your jobs</h2><div id="list"></div></div>
+<h2>API (for an AI agent)</h2><div class="card mut"><p>Same backend, Supabase REST, user JWT from the email OTP login:<br>
+<code>POST /rest/v1/rpc/souq_pilot_request</code> body <code>{"p_type":"screenshot","p_url":"https://example.com/"}</code> returns the job id.<br>
+<code>GET /rest/v1/souq_pilot_leases?id=eq.JOB_ID</code> returns status, page_title, result_text, result_image, reject_reason.<br>
+Status: queued, running, done, rejected, blocked, failed. Limit: 10 requests per hour. Billing: free pilot, no payment path is active.</p></div>
+</main>
+<script>
+const sb=supabase.createClient('https://vdfjwqpupnvplnszenfn.supabase.co','sb_publishable_XJAjrirx-qzebMEdhkV51w_eX3LBlwG',{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+function el(tag,txt,attrs){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;for(const k in(attrs||{}))e.setAttribute(k,attrs[k]);return e}
+async function load(){const {data,error}=await sb.from('souq_pilot_leases').select('*').order('created_at',{ascending:false}).limit(20);const L=$('list');L.replaceChildren();
+ if(error){L.append(el('p',error.message));return}
+ if(!data.length)L.append(el('p','No jobs yet.',{class:'mut'}));
+ for(const r of data){const c=el('div',null,{class:'card',style:'margin-bottom:10px'});
+  c.append(el('span',r.status,{class:'st'}),el('span',' '+r.task_type+' '+r.target_url,{class:'mut'}));
+  if(r.reject_reason)c.append(el('p',r.reject_reason,{class:'mut'}));
+  if(r.page_title)c.append(el('p','Title: '+r.page_title));
+  if(r.task_type==='page_text'&&r.result_text)c.append(el('pre',r.result_text.slice(0,600),{style:'white-space:pre-wrap;color:var(--mut)'}));
+  if(r.result_image&&r.result_image.startsWith('data:image/png;base64,'))c.append(el('img',null,{src:r.result_image,style:'max-width:100%;border:1px solid var(--line);border-radius:8px'}));
+  L.append(c)}}
+async function init(){const {data}=await sb.auth.getSession();const A=$('auth');
+ if(!data.session){A.append(el('p','Sign in on the main site first (email code), then come back here.'),Object.assign(el('a','Go to sign in',{href:'./',class:'btn'})));return}
+ A.append(el('span','Signed in as '+data.session.user.email,{class:'mut'}));$('app').style.display='block';load();setInterval(load,6000);
+ $('go').onclick=async()=>{$('msg').textContent='...';const {error}=await sb.rpc('souq_pilot_request',{p_type:$('t').value,p_url:$('u').value.trim()});$('msg').textContent=error?error.message:'Requested.';load()}}
+init();
+</script></body></html>
