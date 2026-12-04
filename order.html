@@ -1,0 +1,33 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أول طلب جاهز | AgentSouq</title><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script></head>
+<body><div class="top"><a class="brand" href="./">AgentSouq</a><nav><a href="./">السوق</a><a class="on" href="order.html">أول طلب</a><a href="pilot.html">Device pilot</a></nav></div>
+<div class="beta">نسخة تجريبية: الدفع مقفول حاليًا، والأسعار مسودة وغير نهائية. إرسال الطلب مجاني ولا يلزمك بشيء.</div>
+<main>
+<h1>أول طلب جاهز</h1>
+<p class="lead">اختر خدمة، اكتب طلبك، وهتشوف عرض سعر مسودة. مراجعة بشرية قبل التنفيذ. لا يتم أي سحب فلوس الآن.</p>
+<div id="auth" class="card"></div>
+<div id="app" style="display:none"><div class="card">
+<label>الخدمة</label><select id="svc"></select>
+<p class="mut" id="info"></p>
+<label>عنوان الطلب</label><input id="ti" maxlength="150" placeholder="مثال: ترجمة عقد من العربي للإنجليزي">
+<label>التفاصيل (10 حروف على الأقل)</label><textarea id="de" placeholder="اكتب بالتفصيل المطلوب والمدخلات"></textarea>
+<label>الكمية</label><input id="qy" type="number" min="1" value="1">
+<p><button id="go">إرسال الطلب</button> <span class="mut" id="msg"></span></p></div></div>
+</main>
+<script>
+const sb=supabase.createClient('https://vdfjwqpupnvplnszenfn.supabase.co','sb_publishable_XJAjrirx-qzebMEdhkV51w_eX3LBlwG',{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);let ags=[];
+const el=(t,x,a)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;for(const k in(a||{}))e.setAttribute(k,a[k]);return e};
+const SL=['translator','proposal-writer','product-price-scout'];
+function show(){const a=ags.find(x=>x.id===$('svc').value);if(!a)return;$('info').textContent=a.desc_ar+' | السعر المسودة: '+a.price_egp+' جنيه '+(a.price_model==='per_unit'?'لكل '+(a.unit_ar||'وحدة'):'ثابت')+' | المدة التقريبية: '+a.eta_hours+' ساعة'}
+async function init(){
+ const {data:ag}=await sb.from('souq_agents').select('*').in('slug',SL);ags=SL.map(s=>(ag||[]).find(a=>a.slug===s)).filter(Boolean);
+ for(const a of ags)$('svc').append(el('option',a.name_ar,{value:a.id}));$('svc').onchange=show;show();
+ const {data}=await sb.auth.getSession();const A=$('auth');
+ if(!data.session){A.append(el('p','سجّل الدخول من الصفحة الرئيسية بكود الإيميل، وارجع هنا.'),el('a','تسجيل الدخول',{href:'./',class:'btn'}));return}
+ A.append(el('span','داخل بحساب: '+data.session.user.email,{class:'mut'}));$('app').style.display='block';
+ $('go').onclick=async()=>{$('msg').textContent='...';const {data:id,error}=await sb.rpc('souq_create_task',{p_title:$('ti').value,p_desc:$('de').value,p_category:null,p_qty:parseInt($('qy').value)||1,p_budget:null,p_deadline:null,p_agent:$('svc').value});
+  if(error){$('msg').textContent=error.message;return}$('msg').textContent='تم. هتلاقي عرض السعر في صفحة طلباتك في الصفحة الرئيسية.'}}
+init();
+</script></body></html>
