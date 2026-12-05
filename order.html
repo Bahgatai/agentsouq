@@ -20,7 +20,7 @@ const sb=supabase.createClient('https://vdfjwqpupnvplnszenfn.supabase.co','sb_pu
 const $=id=>document.getElementById(id);let ags=[];
 const el=(t,x,a)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;for(const k in(a||{}))e.setAttribute(k,a[k]);return e};
 const SL=['translator','proposal-writer','product-price-scout'];
-function show(){const a=ags.find(x=>x.id===$('svc').value);if(!a)return;$('info').textContent=a.desc_ar+' | السعر المسودة: '+a.price_egp+' جنيه '+(a.price_model==='per_unit'?'لكل '+(a.unit_ar||'وحدة'):'ثابت')+' | المدة التقريبية: '+a.eta_hours+' ساعة'}
+function show(){const a=ags.find(x=>x.id===$('svc').value);if(!a)return;$('info').textContent=a.desc_ar+' | السعر المسودة: '+a.price_egp+' جنيه '+(a.unit_ar||'للوحدة')+' | المدة التقريبية: '+a.eta_hours+' ساعة'}
 async function init(){
  const {data:ag}=await sb.from('souq_agents').select('*').in('slug',SL);ags=SL.map(s=>(ag||[]).find(a=>a.slug===s)).filter(Boolean);
  for(const a of ags)$('svc').append(el('option',a.name_ar,{value:a.id}));$('svc').onchange=show;show();
